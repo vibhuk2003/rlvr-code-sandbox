@@ -1,0 +1,20 @@
+FROM python:3.12-slim
+
+# Pre-install test runner and property-testing tools so containers run with --network=none
+RUN pip install --no-cache-dir \
+    pytest==8.3.4 \
+    hypothesis==6.122.1
+
+# Run candidate code as an unprivileged user to block root-level container tampering
+RUN groupadd --gid 1000 sandbox \
+    && useradd --uid 1000 --gid sandbox --create-home sandbox
+
+WORKDIR /workspace
+
+# Keep pytest cache and bytecode out of the workspace so --read-only rootfs and :ro mounts work cleanly
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    HOME=/tmp \
+    PYTEST_ADDOPTS="-o cache_dir=/tmp/pytest_cache"
+
+USER sandbox
